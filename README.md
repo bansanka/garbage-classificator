@@ -1,0 +1,1 @@
+uv run python -m garbage_classificator.train --epochs 15
