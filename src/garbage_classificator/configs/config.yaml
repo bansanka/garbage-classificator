@@ -1,0 +1,10 @@
+defaults:
+  - data: default
+  - model: resnet18
+  - training: default
+  - inference: default
+  - _self_
+
+tracking_uri: http://127.0.0.1:8080
+experiment: garbage-classification
+action: train

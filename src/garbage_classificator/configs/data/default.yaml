@@ -1,0 +1,8 @@
+directory: dataset
+url: https://raw.githubusercontent.com/garythung/trashnet/master/data/dataset-resized.zip
+image_size: 224
+batch_size: 32
+train_fraction: 0.7
+val_fraction: 0.15
+seed: 42
+num_workers: 0

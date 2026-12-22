@@ -225,7 +225,18 @@ __marimo__/
 .streamlit/secrets.toml
 
 # data
-data/
+/data/
 
 # lightning logs
 lightning_logs/
+# Project artifacts
+/dataset/
+/models/
+/.dvc-storage/
+/mlruns/
+/mlartifacts/
+/mlflow.db
+/Project 2.docx
+
+# Triton model plans are generated from DVC-tracked models
+/triton_model_repository/*/1/
