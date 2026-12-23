@@ -1,15 +1,26 @@
 # Garbage Classificator
 
-ResNet18 classifies household waste into six categories: cardboard, glass, metal,
-paper, plastic and trash. The output is a class and confidence. The
-[TrashNet dataset](https://github.com/garythung/trashnet) contains 2,527 labelled
-images. The model uses ImageNet pretraining, 224 × 224 RGB images, AdamW and
-cross-entropy loss. The seeded train/validation/test split is 70/15/15%.
+## Overview
+
+Garbage Classificator is an image classification project for household waste.
+Given an image, the model predicts one of six categories: cardboard, glass,
+metal, paper, plastic and trash, together with its confidence score. The goal is
+to support automatic waste sorting based on images.
+
+The [TrashNet dataset](https://github.com/garythung/trashnet) contains 2,527
+labelled images. Images are converted to RGB, resized to 224 × 224 and normalized
+using ImageNet statistics. The dataset is split into training, validation and
+test sets (70/15/15%) with a fixed random seed.
+
+The model is ResNet18 with ImageNet pretraining, trained using PyTorch Lightning,
+the AdamW optimizer and cross-entropy loss. Validation accuracy is used to select
+the best checkpoint, and the test set is used to evaluate the selected model.
 
 ## Setup
 
 Install Git and [uv](https://docs.astral.sh/uv/). Python 3.14 is managed by uv.
-Training supports CPU and CUDA 12.8; TensorRT and Triton require an NVIDIA GPU.
+Training supports CPU and CUDA 12.8. TensorRT and Triton require a compatible
+NVIDIA GPU and driver. Run all commands from the repository root.
 
 ```bash
 git clone https://github.com/bansanka/garbage-classificator.git
@@ -19,27 +30,34 @@ uv run pre-commit install
 uv run pre-commit run -a
 ```
 
+### Data and model storage
+
 DVC stores data in `.dvc-storage/data` and models in `.dvc-storage/models`.
 Training and inference use the local dataset and restore it via DVC. If the local
 remote is empty, the project extracts the local archive
 `.dvc-storage/trashnet.zip` or downloads it once from the
 [dataset release](https://github.com/bansanka/garbage-classificator/releases/tag/dataset-v1).
 The archive is verified using SHA-256. To infer on another machine, train there or
-copy the model remote from the training machine.
+copy the model remote from the training machine. The dataset and model files are
+tracked through `dataset.dvc` and `models.dvc`.
 
 ## Train
 
-Start MLflow in a separate terminal:
+1. Start MLflow in a separate terminal:
 
-```bash
-uv run mlflow server --host 127.0.0.1 --port 8080
-```
+   ```bash
+   uv run mlflow server --host 127.0.0.1 --port 8080
+   ```
 
-Then train with PyTorch Lightning:
+2. Then train with PyTorch Lightning:
 
-```bash
-uv run garbage-classificator
-```
+   ```bash
+   uv run garbage-classificator
+   ```
+
+   The command prepares the dataset, creates the three data splits, trains the
+   model for up to 15 epochs and evaluates the best checkpoint on the test set.
+   Early stopping monitors validation loss with a patience of three epochs.
 
 Data download and preprocessing are automatic. Override Hydra parameters if needed:
 
@@ -47,15 +65,34 @@ Data download and preprocessing are automatic. Override Hydra parameters if need
 uv run garbage-classificator training.epochs=2 data.batch_size=32
 ```
 
-Configuration files are in `src/garbage_classificator/configs`. Training saves
-the best checkpoint and class names in `models/`, four plots in `plots/`, and
-logs metrics, hyperparameters and the Git commit to [MLflow](http://127.0.0.1:8080).
+To explicitly run training on the CPU, use `training.accelerator=cpu`.
+
+### Configuration and results
+
+Configuration files are in `src/garbage_classificator/configs` and are grouped
+by data, model, training and inference. Hydra overrides can be passed to any
+command from the terminal.
+
+After training, the following files are available:
+
+- `models/best.ckpt` — best Lightning checkpoint.
+- `models/classes.txt` — class names in model output order.
+- `plots/` — training and validation loss and accuracy plots.
+- `lightning_logs/` — local training metrics.
+
+Open [MLflow](http://127.0.0.1:8080) and select the `garbage-classification`
+experiment to view recorded metrics, hyperparameters, Git commit and plots.
 
 ## Infer
+
+After training or restoring the models from DVC, run a prediction using PyTorch:
 
 ```bash
 uv run garbage-classificator action=predict inference.image=dataset/glass/glass1.jpg
 ```
+
+The command prints the predicted class and confidence, for example `glass (99.9%)`.
+You can replace `inference.image` with the path to any image.
 
 ### ONNX and TensorRT
 
@@ -66,10 +103,15 @@ uv run --extra tensorrt garbage-classificator action=tensorrt
 uv run --extra tensorrt garbage-classificator action=predict inference.backend=tensorrt inference.image=dataset/glass/glass1.jpg
 ```
 
-The commands save `models/model.onnx` and `models/model.engine` through DVC and
-check the TensorRT logits against PyTorch.
+The export command creates and validates `models/model.onnx`. The TensorRT command
+builds `models/model.engine` from ONNX and compares its logits with PyTorch output.
+Both files are tracked through DVC. The last command runs inference on the GPU
+using the generated TensorRT engine.
 
 ### Triton Inference Server
+
+Triton serves the model using its TensorRT backend over HTTP. Start it after
+training the model. The first launch installs or downloads the required runtime.
 
 On Windows (PowerShell):
 
