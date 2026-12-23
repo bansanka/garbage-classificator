@@ -1,5 +1,7 @@
 directory: dataset
-url: https://raw.githubusercontent.com/garythung/trashnet/master/data/dataset-resized.zip
+url: https://github.com/bansanka/garbage-classificator/releases/download/dataset-v1/trashnet.zip
+archive: .dvc-storage/trashnet.zip
+archive_sha256: 8c32305199ad3eafbb7e08194611ff432ef757e5a73e181c2ee3bc3f792805ea
 image_size: 224
 batch_size: 32
 train_fraction: 0.7

@@ -20,9 +20,12 @@ uv run pre-commit run -a
 ```
 
 DVC stores data in `.dvc-storage/data` and models in `.dvc-storage/models`.
-Training and inference pull data automatically; a fresh clone downloads TrashNet
-from GitHub if the local remote is empty. To infer on another machine, train
-there or copy the model remote from the training machine.
+Training and inference use the local dataset and restore it via DVC. If the local
+remote is empty, the project extracts the local archive
+`.dvc-storage/trashnet.zip` or downloads it once from the
+[dataset release](https://github.com/bansanka/garbage-classificator/releases/tag/dataset-v1).
+The archive is verified using SHA-256. To infer on another machine, train there or
+copy the model remote from the training machine.
 
 ## Train
 

@@ -1,3 +1,4 @@
+from hashlib import file_digest
 from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
@@ -14,19 +15,34 @@ MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
 
 
-def download_data(directory, url):
+def download_data(directory, config):
     directory.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=directory.parent) as temporary:
-        archive = Path(temporary) / "dataset.zip"
-        urlretrieve(url, archive)
-        with ZipFile(archive) as source:
+    archive = Path(config.archive)
+    archive.parent.mkdir(parents=True, exist_ok=True)
+
+    with TemporaryDirectory(dir=archive.parent) as temporary:
+        temporary = Path(temporary)
+        downloaded = temporary / archive.name
+        source_path = archive
+        if not archive.exists():
+            urlretrieve(config.url, downloaded)
+            source_path = downloaded
+
+        with source_path.open("rb") as stream:
+            checksum = file_digest(stream, "sha256").hexdigest()
+        if checksum != config.archive_sha256:
+            raise ValueError(f"Dataset archive checksum mismatch: {source_path}")
+
+        with ZipFile(source_path) as source:
             images = [
                 name
                 for name in source.namelist()
                 if name.startswith("dataset-resized/") and name.endswith(".jpg")
             ]
             source.extractall(temporary, members=images)
-        copytree(Path(temporary) / "dataset-resized", directory, dirs_exist_ok=True)
+        copytree(temporary / "dataset-resized", directory, dirs_exist_ok=True)
+        if source_path == downloaded:
+            downloaded.replace(archive)
 
 
 def prepare_data(config):
@@ -37,10 +53,10 @@ def prepare_data(config):
                 try:
                     repo.pull(targets=[f"{directory}.dvc"], remote="data-storage")
                 except CheckoutError, DownloadError:
-                    download_data(directory, config.url)
+                    download_data(directory, config)
                     repo.add(str(directory))
             else:
-                download_data(directory, config.url)
+                download_data(directory, config)
         if not Path(f"{directory}.dvc").exists():
             repo.add(str(directory))
         repo.push(targets=[f"{directory}.dvc"], remote="data-storage")
