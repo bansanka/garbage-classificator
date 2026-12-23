@@ -8,5 +8,5 @@ validation_rtol: 0.001
 validation_atol: 0.001
 triton_repository: triton_model_repository
 triton_model: garbage_classifier
-triton_url: http://127.0.0.1:8000
+triton_url: http://127.0.0.1:8005
 triton_timeout: 30

@@ -1,6 +1,6 @@
 param(
     [ValidateRange(1, 65535)]
-    [int]$HttpPort = 8000
+    [int]$HttpPort = 8005
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -9,7 +9,7 @@ $listener.ExclusiveAddressUse = $true
 try {
     $listener.Start()
 } catch [System.Net.Sockets.SocketException] {
-    throw "HTTP port $HttpPort is unavailable. Stop the existing server or use -HttpPort 8002."
+    throw "HTTP port $HttpPort is unavailable. Stop the existing server or use -HttpPort 8006."
 } finally {
     $listener.Stop()
 }

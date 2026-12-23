@@ -79,9 +79,10 @@ On Windows (PowerShell):
 
 The script installs Triton 2.54.0 locally, builds a compatible TensorRT 10.8
 engine from the checkpoint and starts the server. It uses an isolated Python
-3.12 environment for the server-compatible runtime. If port 8000 is occupied,
-start the script with `-HttpPort 8002` and add
-`inference.triton_url=http://127.0.0.1:8002` to the prediction command.
+3.12 environment for the server-compatible runtime. Triton uses HTTP port 8005.
+MLflow uses port 8080. If port 8005 is occupied,
+start the script with `-HttpPort 8006` and add
+`inference.triton_url=http://127.0.0.1:8006` to the prediction command.
 
 On Linux with Docker and NVIDIA Container Toolkit:
 
@@ -93,7 +94,7 @@ docker run --rm --gpus all -v "$PWD:/workspace" -w /workspace \
 uv run garbage-classificator action=triton_prepare inference.engine=models/triton-linux.engine
 uv run dvc add models
 uv run dvc push models.dvc -r model-storage
-docker run --rm --gpus all -p 127.0.0.1:8000:8000 \
+docker run --rm --gpus all -p 127.0.0.1:8005:8000 \
   -v "$PWD/triton_model_repository:/models:ro" \
   nvcr.io/nvidia/tritonserver:25.01-py3 tritonserver --model-repository=/models
 ```
@@ -104,5 +105,5 @@ Send a prediction request from another terminal:
 uv run garbage-classificator action=predict inference.backend=triton inference.image=dataset/glass/glass1.jpg
 ```
 
-Model readiness: http://127.0.0.1:8000/v2/models/garbage_classifier/ready.
+Model readiness: http://127.0.0.1:8005/v2/models/garbage_classifier/ready.
 Rebuild TensorRT engines after retraining or changing the GPU, runtime or OS.
