@@ -1,5 +1,18 @@
+param(
+    [ValidateRange(1, 65535)]
+    [int]$HttpPort = 8000
+)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $HttpPort)
+$listener.ExclusiveAddressUse = $true
+try {
+    $listener.Start()
+} catch [System.Net.Sockets.SocketException] {
+    throw "HTTP port $HttpPort is unavailable. Stop the existing server or use -HttpPort 8002."
+} finally {
+    $listener.Stop()
+}
 
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $project = (Get-Location).Path
@@ -62,4 +75,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Triton repository preparation failed.' }
 & "$project/.venv/Scripts/dvc.exe" push models.dvc -r model-storage
 
 $env:PATH = "$server/bin;$builder/Lib/site-packages/tensorrt_libs;$builder/Lib/site-packages/nvidia/cuda_runtime/bin;$env:PATH"
-& "$server/bin/tritonserver.exe" "--model-repository=$project/triton_model_repository" "--backend-directory=$server/backends" --http-address=127.0.0.1 --grpc-address=127.0.0.1 --allow-metrics=false
+& "$server/bin/tritonserver.exe" "--model-repository=$project/triton_model_repository" "--backend-directory=$server/backends" --http-address=127.0.0.1 "--http-port=$HttpPort" --allow-grpc=false --allow-metrics=false

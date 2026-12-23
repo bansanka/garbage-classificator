@@ -76,7 +76,9 @@ On Windows (PowerShell):
 
 The script installs Triton 2.54.0 locally, builds a compatible TensorRT 10.8
 engine from the checkpoint and starts the server. It uses an isolated Python
-3.12 environment for the server-compatible runtime.
+3.12 environment for the server-compatible runtime. If port 8000 is occupied,
+start the script with `-HttpPort 8002` and add
+`inference.triton_url=http://127.0.0.1:8002` to the prediction command.
 
 On Linux with Docker and NVIDIA Container Toolkit:
 
